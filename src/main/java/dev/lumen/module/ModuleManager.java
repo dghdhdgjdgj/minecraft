@@ -1,0 +1,65 @@
+package dev.lumen.module;
+
+import dev.lumen.module.impl.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ServerData;
+
+public final class ModuleManager {
+	private static final List<Module> MODULES = new ArrayList<>();
+
+	public static MenuSettings menu;
+	public static Freelook freelook;
+	public static ClearWater clearWater;
+	public static LowFire lowFire;
+	public static LowShield lowShield;
+	public static StretchedRes stretched;
+
+	public static void init() {
+		clearWater = register(new ClearWater());
+		register(new NoVignette());
+		lowFire = register(new LowFire());
+		register(new DeepslateBedrock());
+		stretched = register(new StretchedRes());
+		register(new Keystrokes());
+		register(new InfoHud());
+		lowShield = register(new LowShield());
+		freelook = register(new Freelook());
+		register(new AutoSprint());
+		menu = register(new MenuSettings());
+	}
+
+	private static <T extends Module> T register(T module) {
+		MODULES.add(module);
+		return module;
+	}
+
+	public static List<Module> all() { return MODULES; }
+
+	public static boolean onDonut() {
+		ServerData server = Minecraft.getInstance().getCurrentServer();
+		return server != null && server.ip.toLowerCase(Locale.ROOT).contains("donutsmp");
+	}
+
+	public static boolean isLocked(Module module) {
+		return module.restricted() && menu.serverSafe.value && onDonut();
+	}
+
+	/** Runs for every module so each can clean up when it becomes inactive. */
+	public static void tick(Minecraft mc) {
+		for (Module m : MODULES) m.tick(mc);
+	}
+
+	public static void renderHud(GuiGraphicsExtractor graphics) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return;
+		for (Module m : MODULES) {
+			if (m.isActive()) m.renderHud(mc, graphics);
+		}
+	}
+
+	private ModuleManager() {}
+}

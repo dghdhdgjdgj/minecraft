@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.lumen.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraMixin",
+    "EntityTurnMixin",
+    "FirstPersonHandsMixin",
+    "FogRendererMixin",
+    "ProjectionMixin",
+    "ScreenEffectMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

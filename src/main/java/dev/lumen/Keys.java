@@ -1,0 +1,19 @@
+package dev.lumen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+
+/** Vanilla key mappings, so binds also show up in Options > Controls and save with the game. */
+public final class Keys {
+	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(LumenClient.id("main"));
+
+	public static final KeyMapping MENU = register("key.lumen.menu", InputConstants.KEY_RSHIFT);
+	public static final KeyMapping FREELOOK = register("key.lumen.freelook", InputConstants.KEY_LALT);
+
+	private static KeyMapping register(String name, int key) {
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, key, CATEGORY));
+	}
+
+	private Keys() {}
+}
