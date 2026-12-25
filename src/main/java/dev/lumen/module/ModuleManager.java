@@ -20,8 +20,11 @@ public final class ModuleManager {
 	public static Waypoints waypoints;
 	public static ItemPhysics itemPhysics;
 	public static SwingSpeed swingSpeed;
+	public static CustomSky customSky;
+	public static Knives knives;
 
 	public static void init() {
+		customSky = register(new CustomSky());
 		register(new Fullbright());
 		itemPhysics = register(new ItemPhysics());
 		clearWater = register(new ClearWater());
@@ -35,6 +38,9 @@ public final class ModuleManager {
 		register(new PvpTier());
 		lowShield = register(new LowShield());
 		swingSpeed = register(new SwingSpeed());
+		knives = register(new Knives());
+		register(new SpotifyHud());
+		register(new Lyrics());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
 		menu = register(new MenuSettings());

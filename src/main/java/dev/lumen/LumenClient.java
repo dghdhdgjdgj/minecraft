@@ -29,6 +29,8 @@ public final class LumenClient implements ClientModInitializer {
 
 		// Key mappings must be registered now; saved settings load once the client is ready.
 		ModuleManager.init();
+		dev.lumen.media.Spotify.load();
+		dev.lumen.render.SkyRenderer.register();
 
 		HudElementRegistry.addLast(id("hud"), graphics -> ModuleManager.renderHud(graphics));
 

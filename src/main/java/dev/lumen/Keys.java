@@ -13,6 +13,11 @@ public final class Keys {
 	public static final KeyMapping WAYPOINT = register("key.lumen.new_waypoint",
 			InputConstants.getKey("key.keyboard.grave.accent").getValue());
 
+	// Unbound until you choose keys in the menu.
+	public static final KeyMapping PLAY_PAUSE = register("key.lumen.play_pause", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping PREVIOUS = register("key.lumen.previous", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping NEXT = register("key.lumen.next", InputConstants.UNKNOWN.getValue());
+
 	private static KeyMapping register(String name, int key) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, key, CATEGORY));
 	}
