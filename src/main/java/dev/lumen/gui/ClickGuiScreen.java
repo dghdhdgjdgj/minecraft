@@ -211,6 +211,11 @@ public final class ClickGuiScreen extends Screen {
 			Draw.round(g, right - 26, y + 3, 26, 12, color.argb());
 			hits.add(new Hit(right - 26, y + 3, 26, 12, (a, b) -> openSetting = open ? null : s));
 			if (open) next = picker(g, color, right - 116, next);
+		} else if (s instanceof ButtonSetting button) {
+			int boxW = Math.max(60, font.width(button.label) + 12), boxX = right - boxW;
+			Draw.round(g, boxX, y + 2, boxW, 14, accent);
+			g.text(font, button.label, boxX + (boxW - font.width(button.label)) / 2, y + 5, TEXT, false);
+			hits.add(new Hit(boxX, y + 2, boxW, 14, (a, b) -> button.action.run()));
 		} else if (s instanceof KeySetting key) {
 			String label = binding == key.mapping ? "Press a key..." : key.mapping.getTranslatedKeyMessage().getString();
 			int boxW = Math.max(60, font.width(label) + 12), boxX = right - boxW;

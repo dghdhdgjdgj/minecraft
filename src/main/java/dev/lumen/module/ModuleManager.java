@@ -17,6 +17,7 @@ public final class ModuleManager {
 	public static LowFire lowFire;
 	public static LowShield lowShield;
 	public static StretchedRes stretched;
+	public static Waypoints waypoints;
 
 	public static void init() {
 		clearWater = register(new ClearWater());
@@ -26,6 +27,7 @@ public final class ModuleManager {
 		stretched = register(new StretchedRes());
 		register(new Keystrokes());
 		register(new InfoHud());
+		waypoints = register(new Waypoints());
 		lowShield = register(new LowShield());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
