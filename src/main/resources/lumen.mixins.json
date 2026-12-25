@@ -7,6 +7,7 @@
     "EntityTurnMixin",
     "FirstPersonHandsMixin",
     "FogRendererMixin",
+    "GlassMixin",
     "ItemModelMixin",
     "ItemRendererMixin",
     "ItemStateMixin",

@@ -22,9 +22,13 @@ public final class ModuleManager {
 	public static SwingSpeed swingSpeed;
 	public static CustomSky customSky;
 	public static Knives knives;
+	public static GlassPlayers glass;
+	public static StreamerMode streamer;
 
 	public static void init() {
 		customSky = register(new CustomSky());
+		glass = register(new GlassPlayers());
+		register(new Glint());
 		register(new Fullbright());
 		itemPhysics = register(new ItemPhysics());
 		clearWater = register(new ClearWater());
@@ -41,6 +45,7 @@ public final class ModuleManager {
 		knives = register(new Knives());
 		register(new SpotifyHud());
 		register(new Lyrics());
+		streamer = register(new StreamerMode());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
 		menu = register(new MenuSettings());
@@ -52,6 +57,11 @@ public final class ModuleManager {
 	}
 
 	public static List<Module> all() { return MODULES; }
+
+	public static boolean isSelf(double x, double y, double z) {
+		var player = Minecraft.getInstance().player;
+		return player != null && player.distanceToSqr(x, y, z) < 0.36;
+	}
 
 	public static boolean onDonut() {
 		ServerData server = Minecraft.getInstance().getCurrentServer();

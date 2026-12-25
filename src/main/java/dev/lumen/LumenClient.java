@@ -29,6 +29,12 @@ public final class LumenClient implements ClientModInitializer {
 
 		// Key mappings must be registered now; saved settings load once the client is ready.
 		ModuleManager.init();
+		dev.lumen.module.impl.StreamerMode.register();
+		for (String color : dev.lumen.module.impl.Glint.COLORS) {
+			if (color.equals("Purple")) continue;
+			ResourceLoader.registerBuiltinPack(id(dev.lumen.module.impl.Glint.pack(color)),
+					FabricLoader.getInstance().getModContainer(ID).orElseThrow(), PackActivationType.NORMAL);
+		}
 		dev.lumen.media.Spotify.load();
 		dev.lumen.render.SkyRenderer.register();
 
