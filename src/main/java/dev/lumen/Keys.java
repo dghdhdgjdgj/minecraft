@@ -10,7 +10,8 @@ public final class Keys {
 
 	public static final KeyMapping MENU = register("key.lumen.menu", InputConstants.KEY_RSHIFT);
 	public static final KeyMapping FREELOOK = register("key.lumen.freelook", InputConstants.KEY_LALT);
-	public static final KeyMapping WAYPOINT = register("key.lumen.waypoint", InputConstants.KEY_B);
+	public static final KeyMapping WAYPOINT = register("key.lumen.new_waypoint",
+			InputConstants.getKey("key.keyboard.grave.accent").getValue());
 
 	private static KeyMapping register(String name, int key) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, key, CATEGORY));

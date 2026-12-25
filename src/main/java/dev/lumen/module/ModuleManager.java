@@ -18,8 +18,12 @@ public final class ModuleManager {
 	public static LowShield lowShield;
 	public static StretchedRes stretched;
 	public static Waypoints waypoints;
+	public static ItemPhysics itemPhysics;
+	public static SwingSpeed swingSpeed;
 
 	public static void init() {
+		register(new Fullbright());
+		itemPhysics = register(new ItemPhysics());
 		clearWater = register(new ClearWater());
 		register(new NoVignette());
 		lowFire = register(new LowFire());
@@ -28,7 +32,9 @@ public final class ModuleManager {
 		register(new Keystrokes());
 		register(new InfoHud());
 		waypoints = register(new Waypoints());
+		register(new PvpTier());
 		lowShield = register(new LowShield());
+		swingSpeed = register(new SwingSpeed());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
 		menu = register(new MenuSettings());
