@@ -24,6 +24,7 @@ public final class ModuleManager {
 	public static Knives knives;
 	public static GlassPlayers glass;
 	public static StreamerMode streamer;
+	public static VoiceChat voiceChat;
 
 	public static void init() {
 		customSky = register(new CustomSky());
@@ -36,6 +37,7 @@ public final class ModuleManager {
 		lowFire = register(new LowFire());
 		register(new DeepslateBedrock());
 		stretched = register(new StretchedRes());
+		register(new HudEditor());
 		register(new Keystrokes());
 		register(new InfoHud());
 		waypoints = register(new Waypoints());
@@ -46,6 +48,7 @@ public final class ModuleManager {
 		register(new SpotifyHud());
 		register(new Lyrics());
 		streamer = register(new StreamerMode());
+		voiceChat = register(new VoiceChat());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
 		menu = register(new MenuSettings());
@@ -79,6 +82,7 @@ public final class ModuleManager {
 
 	public static void renderHud(GuiGraphicsExtractor graphics) {
 		Minecraft mc = Minecraft.getInstance();
+		dev.lumen.gui.HudLayout.clear();
 		if (mc.player == null || mc.level == null) return;
 		for (Module m : MODULES) {
 			if (m.isActive()) m.renderHud(mc, graphics);

@@ -2,6 +2,7 @@ package dev.lumen.module.impl;
 
 import dev.lumen.Keys;
 import dev.lumen.gui.Draw;
+import dev.lumen.gui.HudLayout;
 import dev.lumen.gui.SpotifyScreen;
 import dev.lumen.media.Spotify;
 import dev.lumen.module.Category;
@@ -47,6 +48,7 @@ public final class SpotifyHud extends Module {
 		int w = 160, h = 36;
 		int left = (int) ((g.guiWidth() - w) * x.get() / 100);
 		int top = (int) ((g.guiHeight() - h) * y.get() / 100);
+		HudLayout.put("spotify", left, top, w, h, x, y);
 		int accent = ModuleManager.menu.accent.argb();
 		Draw.round(g, left, top, w, h, 0xB0101018);
 		String title = track == null ? "Spotify" : track.title();

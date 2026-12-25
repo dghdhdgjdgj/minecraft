@@ -40,7 +40,10 @@ public final class LumenClient implements ClientModInitializer {
 
 		HudElementRegistry.addLast(id("hud"), graphics -> ModuleManager.renderHud(graphics));
 
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> ConfigManager.load());
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			ModuleManager.voiceChat.findKeys(client);
+			ConfigManager.load();
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ConfigManager.save());
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

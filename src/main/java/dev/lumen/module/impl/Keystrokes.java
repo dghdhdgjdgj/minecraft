@@ -3,6 +3,7 @@ package dev.lumen.module.impl;
 import dev.lumen.module.Category;
 import dev.lumen.module.Module;
 import dev.lumen.gui.Draw;
+import dev.lumen.gui.HudLayout;
 import dev.lumen.module.ModuleManager;
 import dev.lumen.setting.NumberSetting;
 import net.minecraft.client.KeyMapping;
@@ -22,6 +23,7 @@ public final class Keystrokes extends Module {
 	@Override public void renderHud(Minecraft mc, GuiGraphicsExtractor g) {
 		int left = (int) ((g.guiWidth() - WIDTH) * x.get() / 100);
 		int top = (int) ((g.guiHeight() - HEIGHT) * y.get() / 100);
+		HudLayout.put("keys", left, top, WIDTH, HEIGHT, x, y);
 		var o = mc.options;
 		key(mc, g, o.keyUp, "W", left + KEY + GAP, top, KEY, KEY);
 		int row = top + KEY + GAP;

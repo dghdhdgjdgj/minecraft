@@ -42,13 +42,37 @@ public final class SkyRenderer {
 		});
 	}
 
+	private static SkyPaint.Mesh snowy, bloodMoon;
+
+	/** Painted skies are built the first time they are picked, then reused. */
+	private static void painted(PoseStack.Pose pose, VertexConsumer buffer, SkyPaint.Mesh mesh, float r, float alpha) {
+		for (int q = 0; q < mesh.vertices; q += 4) {
+			for (int i = 0; i < 4; i++) meshVertex(pose, buffer, mesh, q + i, r, alpha);
+			for (int i = 3; i >= 0; i--) meshVertex(pose, buffer, mesh, q + i, r, alpha);
+		}
+	}
+
+	private static void meshVertex(PoseStack.Pose pose, VertexConsumer buffer, SkyPaint.Mesh mesh, int i, float r, float alpha) {
+		int c = mesh.color[i];
+		buffer.addVertex(pose, mesh.pos[i * 3] * r, mesh.pos[i * 3 + 1] * r, mesh.pos[i * 3 + 2] * r)
+				.setColor((int) ((c >>> 24) * alpha) << 24 | (c & 0xFFFFFF));
+	}
+
 	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, String theme, float r, float alpha, float time) {
+		if (theme.equals("Snowy Mountains")) {
+			if (snowy == null) snowy = SkyPaint.snowy();
+			painted(pose, buffer, snowy, r, alpha);
+			return;
+		}
+		if (theme.equals("Blood Moon")) {
+			if (bloodMoon == null) bloodMoon = SkyPaint.bloodMoon();
+			painted(pose, buffer, bloodMoon, r, alpha);
+			return;
+		}
 		float[] top, mid, low;
 		switch (theme) {
 			case "Milky Way" -> { top = rgb(3, 3, 14); mid = rgb(12, 10, 34); low = rgb(30, 22, 56); }
-			case "Snowy Mountains" -> { top = rgb(48, 98, 170); mid = rgb(124, 172, 222); low = rgb(214, 232, 248); }
 			case "Sunset" -> { top = rgb(42, 30, 94); mid = rgb(214, 90, 110); low = rgb(255, 176, 90); }
-			case "Blood Moon" -> { top = rgb(8, 0, 4); mid = rgb(44, 4, 12); low = rgb(104, 18, 20); }
 			default -> { top = rgb(4, 8, 24); mid = rgb(8, 24, 46); low = rgb(16, 46, 64); }
 		}
 		// Dome: three gradient stops from below the horizon to straight up.
@@ -63,7 +87,7 @@ public final class SkyRenderer {
 			}
 		}
 
-		boolean night = !theme.equals("Snowy Mountains") && !theme.equals("Sunset");
+		boolean night = !theme.equals("Sunset");
 		if (night) {
 			int count = theme.equals("Milky Way") ? STARS.length : 350;
 			for (int i = 0; i < count; i++) {
@@ -89,20 +113,10 @@ public final class SkyRenderer {
 					quad(pose, buffer, r * 0.98f, a0, e0, core, a1, e1, core, a1, e1 + 13, edge, a0, e0 + 13, edge);
 				}
 			}
-			case "Snowy Mountains" -> {
-				mountains(pose, buffer, r * 0.95f, 17, 11, rgb(142, 166, 200), alpha);
-				mountains(pose, buffer, r * 0.92f, 11, 47, rgb(78, 98, 132), alpha);
-			}
 			case "Sunset" -> {
 				disc(pose, buffer, r * 0.97f, 90, 7, 8f, color(rgb(255, 214, 120), alpha), 32);
 				ribbon(pose, buffer, r * 0.95f, 14, 4, time * 0.1f, rgb(255, 130, 130), alpha * 0.45f);
 				ribbon(pose, buffer, r * 0.94f, 26, 3, time * 0.14f + 3, rgb(150, 80, 150), alpha * 0.4f);
-			}
-			case "Blood Moon" -> {
-				disc(pose, buffer, r * 0.96f, 120, 38, 17f, color(rgb(150, 20, 20), alpha * 0.25f), 32);
-				disc(pose, buffer, r * 0.95f, 120, 38, 10f, color(rgb(232, 70, 46), alpha), 32);
-				disc(pose, buffer, r * 0.94f, 118, 40, 2.6f, color(rgb(170, 40, 30), alpha), 16);
-				disc(pose, buffer, r * 0.94f, 123, 35, 1.7f, color(rgb(170, 40, 30), alpha), 16);
 			}
 			default -> {}
 		}
@@ -129,24 +143,6 @@ public final class SkyRenderer {
 	private static float shimmer(float azimuth, float phase) {
 		double a = Math.toRadians(azimuth);
 		return (float) (0.6 + 0.4 * Math.sin(a * 11 + phase * 2.2));
-	}
-
-	private static void mountains(PoseStack.Pose pose, VertexConsumer buffer, float r, float peak, int seed,
-			float[] rock, float alpha) {
-		Random random = new Random(seed);
-		int peaks = 18;
-		float[] heights = new float[peaks * 2];
-		for (int i = 0; i < heights.length; i++) {
-			heights[i] = i % 2 == 0 ? peak * (0.55f + random.nextFloat() * 0.6f) : peak * (0.15f + random.nextFloat() * 0.3f);
-		}
-		int stone = color(rock, alpha), snow = color(rgb(244, 249, 255), alpha);
-		for (int i = 0; i < heights.length; i++) {
-			float a0 = i * 360f / heights.length, a1 = (i + 1) * 360f / heights.length;
-			float h0 = heights[i], h1 = heights[(i + 1) % heights.length];
-			float s0 = h0 * 0.68f, s1 = h1 * 0.68f;
-			quad(pose, buffer, r, a0, -8, stone, a1, -8, stone, a1, s1, stone, a0, s0, stone);
-			quad(pose, buffer, r, a0, s0, snow, a1, s1, snow, a1, h1, snow, a0, h0, snow);
-		}
 	}
 
 	/** A small polygon facing the camera; size is in degrees-like units at the given radius. */

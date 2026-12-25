@@ -1,6 +1,7 @@
 package dev.lumen.module.impl;
 
 import dev.lumen.gui.Draw;
+import dev.lumen.gui.HudLayout;
 import dev.lumen.module.Category;
 import dev.lumen.module.Module;
 import dev.lumen.module.ModuleManager;
@@ -27,6 +28,7 @@ public final class PvpTier extends Module {
 		int w = mc.font.width(label) + 14, h = 16;
 		int left = (int) ((g.guiWidth() - w) * x.get() / 100);
 		int top = (int) ((g.guiHeight() - h) * y.get() / 100);
+		HudLayout.put("tier", left, top, w, h, x, y);
 		Draw.round(g, left, top, w, h, 0x90101018);
 		g.fill(left + 3, top + h - 2, left + w - 3, top + h - 1, ModuleManager.menu.accent.argb());
 		g.text(mc.font, label, left + 7, top + 4, 0xFFFFFFFF, true);
