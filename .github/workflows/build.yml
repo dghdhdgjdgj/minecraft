@@ -7,26 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Put loose files in their folders
+      - name: Unpack uploaded updates
         run: |
           shopt -s nullglob
-          put() { if [ -f "$1" ]; then mkdir -p "$2"; mv -f "$1" "$2/"; fi; }
-          for f in *.java; do
-            pkg=$(sed -n 's/^package \([a-z.]*\);.*/\1/p' "$f")
-            if [ -n "$pkg" ]; then put "$f" "src/main/java/${pkg//.//}"; fi
-          done
-          res=src/main/resources
-          pack=$res/resourcepacks/deepslate_bedrock
-          put fabric.mod.json $res
-          put lumen.mixins.json $res
-          put en_us.json $res/assets/lumen/lang
-          put deepslate_bedrock.json $res/assets/lumen/models/block
-          put bedrock.json $pack/assets/minecraft/blockstates
-          put pack.mcmeta $pack
+          rm -f ./*.json ./*.png
+          for z in *.zip; do unzip -o -q "$z" && rm "$z"; done
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || { git commit -m "Sort uploaded files into folders" && git push; }
+          git diff --cached --quiet || { git commit -m "Unpack update" && git push; }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
       - run: chmod +x gradlew && ./gradlew build
