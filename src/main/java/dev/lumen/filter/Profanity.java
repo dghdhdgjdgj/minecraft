@@ -57,7 +57,7 @@ public final class Profanity {
 		if (now - lastBleep < 500) return;
 		lastBleep = now;
 		Minecraft.getInstance().getSoundManager()
-				.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 0.7f));
+				.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT, 0.7f, 0.5f));
 	}
 
 	private Profanity() {}
