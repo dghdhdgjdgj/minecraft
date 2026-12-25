@@ -1,5 +1,6 @@
 package dev.lumen.module.impl;
 
+import dev.lumen.filter.Profanity;
 import dev.lumen.media.LyricsFetcher;
 import dev.lumen.media.Spotify;
 import dev.lumen.module.Category;
@@ -19,6 +20,7 @@ public final class Lyrics extends Module {
 
 	private double ax, ay, az;
 	private boolean anchored;
+	private Long bleeped;
 
 	public Lyrics() {
 		super("lyrics", "In-World Lyrics", "Timed lyrics in the sky (needs Spotify)", Category.MEDIA);
@@ -49,6 +51,16 @@ public final class Lyrics extends Module {
 		var line = LyricsFetcher.at(at);
 		if (line == null || line.getValue().isBlank()) return;
 		var next = LyricsFetcher.lines().higherEntry(line.getKey());
+		String now = line.getValue(), after = next == null ? "" : next.getValue();
+		var filter = ModuleManager.streamer;
+		if (filter.filtersLyrics()) {
+			if (Profanity.found(now) && !line.getKey().equals(bleeped)) {
+				bleeped = line.getKey();
+				filter.bleep();
+			}
+			now = Profanity.censor(now);
+			after = Profanity.censor(after);
+		}
 
 		var camera = mc.gameRenderer.mainCamera();
 		double dx, dy, dz;
@@ -81,8 +93,8 @@ public final class Lyrics extends Module {
 		pose.pushMatrix();
 		pose.translate(px, py);
 		pose.scale(scale, scale);
-		g.text(mc.font, line.getValue(), -mc.font.width(line.getValue()) / 2, -5, 0xFFFFFFFF, true);
-		if (next != null) g.text(mc.font, next.getValue(), -mc.font.width(next.getValue()) / 2, 7, 0x90FFFFFF, true);
+		g.text(mc.font, now, -mc.font.width(now) / 2, -5, 0xFFFFFFFF, true);
+		if (!after.isEmpty()) g.text(mc.font, after, -mc.font.width(after) / 2, 7, 0x90FFFFFF, true);
 		pose.popMatrix();
 	}
 }
