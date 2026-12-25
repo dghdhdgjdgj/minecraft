@@ -7,11 +7,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Unpack uploaded updates
         run: |
           shopt -s nullglob
-          rm -f ./*.json ./*.png
           for z in *.zip; do unzip -o -q "$z" && rm "$z"; done
+          if [ -f ModuleManager.java ]; then
+            git ls-tree -z --name-only 55b7b83 | while IFS= read -r -d '' f; do
+              case "$f" in *.json|*.png|*.mcmeta) git show "55b7b83:$f" > "$f" ;; esac
+            done
+          fi
+          res=src/main/resources
+          lumen=$res/assets/lumen
+          put() { mkdir -p "$(dirname "$2")"; mv -f "$1" "$2"; }
+          if [ -f ModuleManager.java ]; then sed -i 's/^version=.*/version=0.5.0/' gradle.properties; fi
+          for f in *.java; do
+            pkg=$(sed -n 's/^package \([a-z.]*\);.*/\1/p' "$f")
+            put "$f" "src/main/java/${pkg//.//}/$f"
+          done
+          for f in *.json *.png *.mcmeta; do
+            name=${f%.*}; name=${name%% (*}; ext=${f##*.}
+            case "$name.$ext" in
+              fabric.mod.json|lumen.mixins.json) put "$f" "$res/$name.$ext" ;;
+              en_us.json) put "$f" "$lumen/lang/en_us.json" ;;
+              deepslate_bedrock.json) put "$f" "$lumen/models/block/$name.json" ;;
+              bedrock.json) put "$f" "$res/resourcepacks/deepslate_bedrock/assets/minecraft/blockstates/bedrock.json" ;;
+              pack.mcmeta)
+                c=$(sed -n 's/.*Lumen: \([a-z]*\) glint.*/\1/p' "$f")
+                if [ -n "$c" ]; then put "$f" "$res/resourcepacks/glint_$c/pack.mcmeta"
+                else put "$f" "$res/resourcepacks/deepslate_bedrock/pack.mcmeta"; fi ;;
+              enchanted_glint_*.png)
+                case $(md5sum < "$f" | cut -d' ' -f1) in
+              f1484d97a153e367ba585e23860d969c) c=red ;;
+              446a984c0a135cfe012fd8604bac15e5) c=gold ;;
+              40aaf574b746710c3b36b7b3ad838b35) c=green ;;
+              d5d01094dca4c7789be0672bcf53802a) c=cyan ;;
+              3cbe54b8b539117f58adcdf463ecb623) c=pink ;;
+              8c0835c6c0a95ff2f17417dc8f488395) c=white ;;
+              *) continue ;;
+                esac
+                put "$f" "$res/resourcepacks/glint_$c/assets/minecraft/textures/misc/$name.png" ;;
+              *.png) put "$f" "$lumen/textures/item/$name.png" ;;
+              *.json)
+                if grep -q layer0 "$f"; then put "$f" "$lumen/models/item/$name.json"
+                else put "$f" "$lumen/items/$name.json"; fi ;;
+            esac
+          done
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
