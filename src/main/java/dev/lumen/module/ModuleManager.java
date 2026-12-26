@@ -25,6 +25,8 @@ public final class ModuleManager {
 	public static GlassPlayers glass;
 	public static StreamerMode streamer;
 	public static VoiceChat voiceChat;
+	public static Zoom zoom;
+	public static Crosshair crosshair;
 
 	public static void init() {
 		customSky = register(new CustomSky());
@@ -37,6 +39,7 @@ public final class ModuleManager {
 		lowFire = register(new LowFire());
 		register(new DeepslateBedrock());
 		register(new ClearWeather());
+		crosshair = register(new Crosshair());
 		stretched = register(new StretchedRes());
 		register(new HudEditor());
 		register(new Keystrokes());
@@ -60,6 +63,8 @@ public final class ModuleManager {
 		voiceChat = register(new VoiceChat());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
+		zoom = register(new Zoom());
+		register(new SnapLook());
 		menu = register(new MenuSettings());
 	}
 

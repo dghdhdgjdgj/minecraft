@@ -1,1 +1,1 @@
-{"model": {"type": "minecraft:model", "model": "lumen:item/shuriken"}}
+{"model": {"type": "minecraft:special", "base": "lumen:item/shuriken", "model": {"type": "lumen:knife", "knife": "shuriken"}}}

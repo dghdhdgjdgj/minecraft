@@ -29,7 +29,7 @@ abstract class ItemRendererMixin {
 		float yaw = 0, pitch = 0;
 		if (active) {
 			// Thin models can lie down; blocks stay upright.
-			flat = state.item.getModelBoundingBox().getZsize() < 0.1;
+			flat = state.item.getModelBoundingBox().getZsize() < 0.2;
 			yaw = state.bobOffset;
 			if (entity.onGround()) pitch = flat ? (float) (Math.PI / 2) : 0f;
 			else pitch = state.ageInTicks * 0.25f + state.bobOffset;

@@ -1,1 +1,1 @@
-{"model": {"type": "minecraft:model", "model": "lumen:item/combat_knife"}}
+{"model": {"type": "minecraft:special", "base": "lumen:item/combat_knife", "model": {"type": "lumen:knife", "knife": "combat_knife"}}}

@@ -9,6 +9,10 @@ public final class CameraState {
 
 	/** Live vertical FOV if the game exposes it (sprint and zoom included), else the video setting. */
 	public static double fov(Camera camera) {
+		return rawFov(camera) * dev.lumen.module.ModuleManager.zoom.fovScale();
+	}
+
+	private static double rawFov(Camera camera) {
 		try {
 			var method = Camera.class.getDeclaredMethod("getFov");
 			method.setAccessible(true);

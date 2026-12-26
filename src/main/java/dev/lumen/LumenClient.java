@@ -7,6 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -28,7 +29,12 @@ public final class LumenClient implements ClientModInitializer {
 				FabricLoader.getInstance().getModContainer(ID).orElseThrow(), PackActivationType.NORMAL);
 
 		// Key mappings must be registered now; saved settings load once the client is ready.
+		dev.lumen.render.KnifeRenderer.register();
 		ModuleManager.init();
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> graphics -> {
+			if (ModuleManager.crosshair.isActive()) ModuleManager.crosshair.draw(graphics);
+			else original.extractRenderState(graphics);
+		});
 		dev.lumen.module.impl.StreamerMode.register();
 		for (String color : dev.lumen.module.impl.Glint.COLORS) {
 			if (color.equals("Purple")) continue;
