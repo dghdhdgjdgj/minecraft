@@ -15,11 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FirstPersonHandsMixin {
 	// Push and pop are unconditional so the stack stays balanced if a setting changes mid-frame.
 	@Inject(method = "submitArmWithItem", at = @At("HEAD"))
-	private void lumen$lowerShield(CallbackInfo ci, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
+	private void lumen$adjustHand(CallbackInfo ci, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
 		pose.pushPose();
 		if (ModuleManager.lowShield.isActive() && stack.is(Items.SHIELD)) {
 			pose.translate(0f, (float) -ModuleManager.lowShield.drop.get(), 0f);
 		}
+		if (ModuleManager.knives.replacement(stack) != null) ModuleManager.knives.place(pose);
 	}
 
 	@Inject(method = "submitArmWithItem", at = @At("RETURN"))
