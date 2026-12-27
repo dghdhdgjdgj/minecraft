@@ -47,6 +47,7 @@ public final class ModuleManager {
 		register(new TextureStyle("noir_items", "Noir Items", "White and grey items and hearts", TextureStyle.Style.NOIR));
 		register(new TextureStyle("smooth_blocks", "Smooth Blocks", "Flat blocks and black obsidian", TextureStyle.Style.SMOOTH));
 		register(new TextureStyle("vivid_grass", "Vivid Grass", "Bright lime grass and leaves", TextureStyle.Style.GRASS));
+		register(new TextureStyle("wire_crystals", "Wireframe Crystals", "End crystals as thin white outlines", TextureStyle.Style.CRYSTAL));
 		crosshair = register(new Crosshair());
 		chinaHat = register(new ChinaHat());
 		register(new AmbientParticles());

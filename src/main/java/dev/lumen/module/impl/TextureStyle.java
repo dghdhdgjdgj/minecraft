@@ -19,7 +19,7 @@ import net.minecraft.server.packs.repository.PackRepository;
  * Turning it on or off reloads resources once.
  */
 public final class TextureStyle extends Module {
-	public enum Style { NOIR, SMOOTH, GRASS }
+	public enum Style { NOIR, SMOOTH, GRASS, CRYSTAL }
 
 	private static final String[] ITEMS = {
 			"wooden_sword", "stone_sword", "iron_sword", "golden_sword", "diamond_sword", "netherite_sword",
@@ -40,7 +40,7 @@ public final class TextureStyle extends Module {
 	public TextureStyle(String id, String name, String description, Style style) {
 		super(id, name, description, Category.VISUALS);
 		this.style = style;
-		this.folder = "lumen_" + id;
+		this.folder = "lumen_" + id + (style == Style.NOIR ? "_v2" : "");
 	}
 
 	@Override protected void onEnable() {
@@ -55,7 +55,9 @@ public final class TextureStyle extends Module {
 		}
 		PackRepository repository = mc.getResourcePackRepository();
 		repository.reload();
-		if (repository.addPack("file/" + folder)) mc.options.updateResourcePacks(repository);
+		boolean changed = repository.addPack("file/" + folder);
+		if (style == Style.NOIR) changed |= repository.removePack("file/lumen_noir_items");
+		if (changed) mc.options.updateResourcePacks(repository);
 	}
 
 	@Override protected void onDisable() {
@@ -70,10 +72,22 @@ public final class TextureStyle extends Module {
 			case NOIR -> {
 				for (String name : ITEMS) edit(mc, textures, "item/" + name, TextureStyle::grey);
 				for (String name : HEARTS) edit(mc, textures, "gui/sprites/hud/heart/" + name, TextureStyle::grey);
+				// Worn armour, elytra and the shield are entity textures, separate from the item icons.
+				var worn = mc.getResourceManager().listResources("textures/entity", id -> id.getNamespace().equals("minecraft")
+						&& id.getPath().endsWith(".png") && !id.getPath().contains("leather")
+						&& (id.getPath().contains("equipment/") || id.getPath().contains("armor/")
+								|| id.getPath().contains("shield")));
+				for (Identifier id : worn.keySet()) edit(mc, textures, strip(id), TextureStyle::white);
 			}
 			case SMOOTH -> {
 				for (String name : BLOCKS) edit(mc, textures, "block/" + name, image -> flatten(image, 0.25f, 1f));
 				edit(mc, textures, "block/obsidian", image -> flatten(image, 0.3f, 0.25f));
+			}
+			case CRYSTAL -> {
+				var found = mc.getResourceManager().listResources("textures/entity", id -> id.getNamespace().equals("minecraft")
+						&& id.getPath().endsWith("/end_crystal.png"));
+				if (found.isEmpty()) throw new IOException("end crystal texture not found");
+				for (Identifier id : found.keySet()) edit(mc, textures, strip(id), TextureStyle::wireframe);
 			}
 			case GRASS -> {
 				solid(textures.resolve("colormap/grass.png"), 0x86E84A);
@@ -89,16 +103,63 @@ public final class TextureStyle extends Module {
 
 	/** Textures this game version does not have are skipped. */
 	private void edit(Minecraft mc, Path textures, String path, Edit edit) throws IOException {
-		var resource = mc.getResourceManager().getResource(Identifier.withDefaultNamespace("textures/" + path + ".png"));
-		if (resource.isEmpty()) return;
+		// The bottom of the stack is the game's own file, so styles never pile on top of each other.
+		var stack = mc.getResourceManager().getResourceStack(Identifier.withDefaultNamespace("textures/" + path + ".png"));
+		if (stack.isEmpty()) return;
 		BufferedImage source;
-		try (InputStream in = resource.get().open()) {
+		try (InputStream in = stack.get(0).open()) {
 			source = ImageIO.read(in);
 		}
 		if (source == null) return;
 		Path out = textures.resolve(path + ".png");
 		Files.createDirectories(out.getParent());
 		ImageIO.write(edit.apply(argb(source)), "png", out.toFile());
+	}
+
+	/** "textures/entity/x.png" to "entity/x". */
+	private static String strip(Identifier id) {
+		String path = id.getPath();
+		return path.substring("textures/".length(), path.length() - ".png".length());
+	}
+
+	/** Bright white with just enough of the old shading left to show the shape. */
+	private static BufferedImage white(BufferedImage image) {
+		for (int y = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++) {
+				int p = image.getRGB(x, y);
+				int light = (((p >> 16) & 255) * 30 + ((p >> 8) & 255) * 59 + (p & 255) * 11) / 100;
+				int v = Math.min(255, 185 + light * 2 / 5);
+				image.setRGB(x, y, (p & 0xFF000000) | v << 16 | v << 8 | v);
+			}
+		}
+		return image;
+	}
+
+	/**
+	 * The crystal sheet is 64x32: glass cube at (0,0), pink core at (32,0), base underneath. It is redrawn
+	 * eight times larger so the outlines can be thin: glass keeps only face edges and the core is left empty.
+	 */
+	private static BufferedImage wireframe(BufferedImage original) {
+		int scale = 8, line = 3, face = 8 * scale;
+		BufferedImage out = new BufferedImage(64 * scale, 32 * scale, BufferedImage.TYPE_INT_ARGB);
+		// Keep the base (lower half) as it was.
+		for (int y = 16 * scale; y < 32 * scale; y++) {
+			for (int x = 0; x < 64 * scale; x++) {
+				out.setRGB(x, y, original.getRGB(x * original.getWidth() / (64 * scale), y * original.getHeight() / (32 * scale)));
+			}
+		}
+		// Top and bottom faces, then the four sides.
+		int[][] faces = {{8, 0}, {16, 0}, {0, 8}, {8, 8}, {16, 8}, {24, 8}};
+		for (int[] corner : faces) {
+			for (int y = 0; y < face; y++) {
+				for (int x = 0; x < face; x++) {
+					if (x < line || y < line || x >= face - line || y >= face - line) {
+						out.setRGB(corner[0] * scale + x, corner[1] * scale + y, 0xFFFFFFFF);
+					}
+				}
+			}
+		}
+		return out;
 	}
 
 	/** Reads grey images directly, because Java would otherwise brighten them. */
