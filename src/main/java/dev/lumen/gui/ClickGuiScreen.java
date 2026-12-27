@@ -10,8 +10,10 @@ import dev.lumen.setting.*;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -24,11 +26,12 @@ import net.minecraft.network.chat.Component;
 public final class ClickGuiScreen extends Screen {
 	private static final int BG = 0xF2101018, SIDE = 0xFF16161F, CARD = 0xFF1C1C28, HOVER = 0xFF242434;
 	private static final int TEXT = 0xFFEDEDF5, MUTED = 0xFF8E8EA8, TRACK = 0xFF34344A;
-	private static final int SIDEBAR = 112, ROW = 18;
+	private static final int ROW = 18, ITEM = 15, TOP = 36;
 
 	// Remembered while the game runs.
-	private static Category category = Category.VISUALS;
-	private static Module expanded;
+	private static Module selected;
+	private static String query = "";
+	private static final double[] SCROLL = new double[Category.values().length];
 
 	private interface Click { void run(double mx, double my); }
 	private interface Drag { void to(double mx, double my); }
@@ -39,14 +42,25 @@ public final class ClickGuiScreen extends Screen {
 	}
 
 	private final List<Hit> hits = new ArrayList<>();
+	private final int[] maxScroll = new int[Category.values().length];
 	private Drag drag;
 	private Setting openSetting;
 	private KeyMapping binding;
-	private double scroll;
-	private int maxScroll, clipTop, clipBottom;
+	private EditBox search;
+	private double panelScroll;
+	private int panelMax, columnWidth;
 
 	public ClickGuiScreen() {
 		super(Component.literal("Lumen"));
+	}
+
+	@Override
+	protected void init() {
+		search = new EditBox(font, width - 158, 10, 150, 18, Component.literal("Search"));
+		search.setMaxLength(32);
+		search.setValue(query);
+		search.setResponder(value -> query = value);
+		addRenderableWidget(search);
 	}
 
 	@Override
@@ -56,102 +70,115 @@ public final class ClickGuiScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
-		g.fill(0, 0, width, height, 0x80000008);
+		g.fill(0, 0, width, height, 0xC808080C);
+		g.fill(0, TOP - 2, width, TOP - 1, 0x30FFFFFF);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		hits.clear();
 		int mx = g.mouseX(), my = g.mouseY();
 		int accent = ModuleManager.menu.accent.argb();
-		int w = Math.min(440, width - 16), h = Math.min(280, height - 16);
-		int x = (width - w) / 2, y = (height - h) / 2;
-
-		Draw.round(g, x - 1, y - 1, w + 2, h + 2, 0x40FFFFFF);
-		Draw.round(g, x, y, w, h, BG);
-		g.fill(x + 1, y + 3, x + SIDEBAR, y + h - 3, SIDE);
-		g.fill(x + 12, y + 13, x + 16, y + 23, accent);
-		g.text(font, "LUMEN", x + 22, y + 14, TEXT, false);
-
-		int cy = y + 38;
-		for (Category c : Category.values()) {
-			boolean selected = c == category;
-			if (selected || inside(mx, my, x + 6, cy, SIDEBAR - 12, 20)) {
-				Draw.round(g, x + 6, cy, SIDEBAR - 12, 20, selected ? HOVER : CARD);
-			}
-			if (selected) g.fill(x + 6, cy + 5, x + 8, cy + 15, accent);
-			g.text(font, c.title, x + 14, cy + 6, selected ? TEXT : MUTED, false);
-			hits.add(new Hit(x + 6, cy, SIDEBAR - 12, 20, (a, b) -> {
-				category = c;
-				openSetting = null;
-				binding = null;
-				scroll = 0;
-			}));
-			cy += 23;
-		}
+		g.fill(10, 13, 14, 23, accent);
+		g.text(font, "LUMEN", 20, 14, TEXT, false);
+		g.text(font, "Left click: on / off    Right click: settings", 66, 14, MUTED, false);
+		if (query.isEmpty() && !search.isFocused()) g.text(font, "Search...", width - 154, 15, MUTED, false);
 		if (ModuleManager.onDonut() && ModuleManager.menu.serverSafe.value) {
-			g.text(font, "Donut safe: ON", x + 10, y + h - 16, 0xFF6EE7A8, false);
+			g.text(font, "Donut safe: ON", 8, height - 12, 0xFF6EE7A8, false);
 		}
 
-		int left = x + SIDEBAR + 8, inner = w - SIDEBAR - 16;
-		g.text(font, category.title, left, y + 14, TEXT, false);
-		clipTop = y + 32;
-		clipBottom = y + h - 8;
-		int firstContentHit = hits.size();
+		Category[] categories = Category.values();
+		columnWidth = (width - 8) / categories.length;
+		String wanted = query.trim().toLowerCase(Locale.ROOT);
+		int listTop = TOP + 20, listBottom = height - 16;
+		for (int c = 0; c < categories.length; c++) {
+			int x = 4 + c * columnWidth, w = columnWidth - 4;
+			List<Module> modules = new ArrayList<>();
+			for (Module module : ModuleManager.all()) {
+				if (module.category == categories[c] && (wanted.isEmpty()
+						|| (module.name + " " + module.description).toLowerCase(Locale.ROOT).contains(wanted))) {
+					modules.add(module);
+				}
+			}
+			Draw.round(g, x, TOP + 2, w, listBottom - TOP, BG);
+			g.text(font, font.plainSubstrByWidth(categories[c].title, w - 24), x + 6, TOP + 7, TEXT, false);
+			String count = Integer.toString(modules.size());
+			g.text(font, count, x + w - 6 - font.width(count), TOP + 7, MUTED, false);
+			g.fill(x + 4, listTop - 3, x + w - 4, listTop - 2, 0x30FFFFFF);
 
-		g.enableScissor(left, clipTop, left + inner, clipBottom);
-		int top = clipTop - (int) scroll;
-		int cursor = top;
-		for (Module module : ModuleManager.all()) {
-			if (module.category == category) cursor = card(g, module, left, cursor, inner, mx, my, accent) + 6;
+			maxScroll[c] = Math.max(0, modules.size() * ITEM - (listBottom - listTop));
+			SCROLL[c] = Math.min(SCROLL[c], maxScroll[c]);
+			g.enableScissor(x, listTop, x + w, listBottom);
+			int y = listTop - (int) SCROLL[c];
+			for (Module module : modules) {
+				if (y + ITEM > listTop && y < listBottom) row(g, module, x, y, w, mx, my, accent, listTop, listBottom);
+				y += ITEM;
+			}
+			g.disableScissor();
 		}
-		if (cursor == top) {
-			g.text(font, "Nothing here yet.", left + 4, cursor + 8, TEXT, false);
-			g.text(font, "These modules arrive in a later step.", left + 4, cursor + 22, MUTED, false);
+		if (selected != null) panel(g, mx, my, accent);
+	}
+
+	private void row(GuiGraphicsExtractor g, Module m, int x, int y, int w, int mx, int my, int accent, int top, int bottom) {
+		boolean locked = ModuleManager.isLocked(m);
+		boolean on = m.isEnabled();
+		if (selected == null && inside(mx, my, x + 2, y, w - 4, ITEM) && my >= top && my < bottom) {
+			Draw.round(g, x + 2, y, w - 4, ITEM, HOVER);
 		}
+		if (on) g.fill(x + 3, y + 3, x + 5, y + ITEM - 3, locked ? 0xFFFFB454 : accent);
+		int color = locked ? 0xFFFFB454 : on || !m.toggleable() ? TEXT : MUTED;
+		g.text(font, font.plainSubstrByWidth(m.name, w - 14), x + 9, y + 4, color, false);
+		int clippedTop = Math.max(y, top), clippedHeight = Math.min(y + ITEM, bottom) - clippedTop;
+		hits.add(new Hit(x + 2, clippedTop, w - 4, clippedHeight, (a, b) -> {
+			if (m.toggleable()) m.setEnabled(!m.isEnabled()); else open(m);
+		}));
+	}
+
+	private void open(Module module) {
+		selected = module;
+		openSetting = null;
+		binding = null;
+		panelScroll = 0;
+	}
+
+	private int panelX() { return (width - panelW()) / 2; }
+	private int panelW() { return Math.min(260, width - 20); }
+	private int panelH() { return Math.min(Math.max(96, settingsHeight(selected) + 44), height - TOP - 12); }
+	private int panelY() { return Math.max(TOP + 4, (height - panelH()) / 2); }
+
+	private void panel(GuiGraphicsExtractor g, int mx, int my, int accent) {
+		// Everything behind the panel stops reacting to clicks.
+		hits.clear();
+		int x = panelX(), y = panelY(), w = panelW(), h = panelH();
+		g.fill(0, TOP, width, height, 0x90000000);
+		Draw.round(g, x - 1, y - 1, w + 2, h + 2, 0x50FFFFFF);
+		Draw.round(g, x, y, w, h, CARD);
+		g.text(font, selected.name, x + 10, y + 8, TEXT, false);
+		g.text(font, font.plainSubstrByWidth(selected.description, w - 20), x + 10, y + 20, MUTED, false);
+		g.text(font, "x", x + w - 14, y + 7, MUTED, false);
+		hits.add(new Hit(x + w - 20, y + 2, 18, 18, (a, b) -> selected = null));
+		if (selected.toggleable()) {
+			Module module = selected;
+			toggle(g, x + w - 46, y + 6, module.isEnabled(), accent);
+			hits.add(new Hit(x + w - 46, y + 6, 22, 12, (a, b) -> module.setEnabled(!module.isEnabled())));
+		}
+
+		int top = y + 34, bottom = y + h - 6;
+		panelMax = Math.max(0, settingsHeight(selected) - (bottom - top));
+		panelScroll = Math.min(panelScroll, panelMax);
+		int first = hits.size();
+		g.enableScissor(x, top, x + w, bottom);
+		int sy = top - (int) panelScroll;
+		if (selected.settings.isEmpty()) g.text(font, "No extra settings", x + 10, sy + 5, MUTED, false);
+		for (Setting s : selected.settings) sy = setting(g, s, x + 10, sy, w - 20, accent);
 		g.disableScissor();
-
-		maxScroll = Math.max(0, cursor - top - (clipBottom - clipTop));
-		scroll = Math.min(scroll, maxScroll);
-		// Trim hit boxes to the visible area.
-		for (int i = hits.size() - 1; i >= firstContentHit; i--) {
+		for (int i = hits.size() - 1; i >= first; i--) {
 			Hit hit = hits.get(i);
-			int a = Math.max(hit.y, clipTop), b = Math.min(hit.y + hit.h, clipBottom);
+			int a = Math.max(hit.y, top), b = Math.min(hit.y + hit.h, bottom);
 			if (b <= a) hits.remove(i);
 			else hits.set(i, new Hit(hit.x, a, hit.w, b - a, hit.action));
 		}
-	}
-
-	private int card(GuiGraphicsExtractor g, Module m, int x, int y, int w, int mx, int my, int accent) {
-		boolean open = expanded == m;
-		boolean locked = ModuleManager.isLocked(m);
-		boolean hover = inside(mx, my, x, y, w, 30) && my >= clipTop && my < clipBottom;
-		int height = 30 + (open ? settingsHeight(m) : 0);
-		Draw.round(g, x, y, w, height, CARD);
-		if (hover) Draw.round(g, x, y, w, 30, HOVER);
-
-		g.text(font, m.name, x + 9, y + 6, TEXT, false);
-		String info = locked ? "Locked on DonutSMP by server-safe mode" : m.description;
-		g.text(font, font.plainSubstrByWidth(info, w - 52), x + 9, y + 18, locked ? 0xFFFFB454 : MUTED, false);
-
-		hits.add(new Hit(x, y, w, 30, (a, b) -> {
-			expanded = open ? null : m;
-			openSetting = null;
-			binding = null;
-		}));
-		if (m.toggleable()) {
-			toggle(g, x + w - 32, y + 9, m.isEnabled(), locked ? TRACK : accent);
-			// Added after the card so it takes priority.
-			hits.add(new Hit(x + w - 38, y, 38, 30, (a, b) -> m.setEnabled(!m.isEnabled())));
-		} else {
-			g.text(font, open ? "-" : "+", x + w - 18, y + 11, MUTED, false);
-		}
-
-		if (!open) return y + height;
-		int sy = y + 32;
-		if (m.settings.isEmpty()) g.text(font, "No extra settings", x + 14, sy + 4, MUTED, false);
-		for (Setting s : m.settings) sy = setting(g, s, x + 14, sy, w - 24, accent);
-		return y + height;
 	}
 
 	private int settingsHeight(Module m) {
@@ -265,12 +292,31 @@ public final class ClickGuiScreen extends Screen {
 			bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
 			return true;
 		}
+		if (selected == null && event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+			Category[] categories = Category.values();
+			int column = (int) ((event.x() - 4) / Math.max(1, columnWidth));
+			int listTop = TOP + 20;
+			if (column >= 0 && column < categories.length && event.y() >= listTop && event.y() < height - 16) {
+				String wanted = query.trim().toLowerCase(Locale.ROOT);
+				int index = (int) ((event.y() - listTop + SCROLL[column]) / ITEM);
+				List<Module> modules = ModuleManager.all().stream().filter(m -> m.category == categories[column]
+						&& (wanted.isEmpty() || (m.name + " " + m.description).toLowerCase(Locale.ROOT).contains(wanted))).toList();
+				if (index < modules.size()) open(modules.get(index));
+			}
+			return true;
+		}
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit hit = hits.get(i);
 			if (hit.contains(event.x(), event.y())) {
+				setFocused(null);
 				hit.action.run(event.x(), event.y());
 				return true;
 			}
+		}
+		if (selected != null) {
+			// Clicking outside the panel closes it.
+			if (!inside(event.x(), event.y(), panelX(), panelY(), panelW(), panelH())) selected = null;
+			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
 	}
@@ -290,7 +336,14 @@ public final class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		scroll = Math.max(0, Math.min(maxScroll, scroll - sy * 18));
+		if (selected != null) {
+			panelScroll = Math.max(0, Math.min(panelMax, panelScroll - sy * 18));
+			return true;
+		}
+		int column = (int) ((mx - 4) / Math.max(1, columnWidth));
+		if (column >= 0 && column < SCROLL.length) {
+			SCROLL[column] = Math.max(0, Math.min(maxScroll[column], SCROLL[column] - sy * ITEM * 2));
+		}
 		return true;
 	}
 
@@ -300,6 +353,10 @@ public final class ClickGuiScreen extends Screen {
 			// Escape cancels and keeps the old bind, so the menu can't be left without a key.
 			if (event.isEscape()) binding = null;
 			else bind(InputConstants.getKey(event));
+			return true;
+		}
+		if (event.isEscape() && selected != null) {
+			selected = null;
 			return true;
 		}
 		if (Keys.MENU.matches(event)) {

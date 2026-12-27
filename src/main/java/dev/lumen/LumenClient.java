@@ -31,6 +31,8 @@ public final class LumenClient implements ClientModInitializer {
 		// Key mappings must be registered now; saved settings load once the client is ready.
 		dev.lumen.render.KnifeRenderer.register();
 		ModuleManager.init();
+		dev.lumen.module.impl.ChinaHat.register();
+		dev.lumen.module.impl.HitEffects.register();
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> graphics -> {
 			if (ModuleManager.crosshair.isActive()) ModuleManager.crosshair.draw(graphics);
 			else original.extractRenderState(graphics);

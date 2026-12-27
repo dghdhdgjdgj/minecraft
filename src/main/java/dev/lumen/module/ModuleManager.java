@@ -27,6 +27,8 @@ public final class ModuleManager {
 	public static VoiceChat voiceChat;
 	public static Zoom zoom;
 	public static Crosshair crosshair;
+	public static ChinaHat chinaHat;
+	public static HitEffects hitEffects;
 
 	public static void init() {
 		customSky = register(new CustomSky());
@@ -40,6 +42,9 @@ public final class ModuleManager {
 		register(new DeepslateBedrock());
 		register(new ClearWeather());
 		crosshair = register(new Crosshair());
+		chinaHat = register(new ChinaHat());
+		register(new AmbientParticles());
+		register(new JumpLand());
 		stretched = register(new StretchedRes());
 		register(new HudEditor());
 		register(new Keystrokes());
@@ -56,6 +61,7 @@ public final class ModuleManager {
 		register(new PvpTier());
 		lowShield = register(new LowShield());
 		swingSpeed = register(new SwingSpeed());
+		hitEffects = register(new HitEffects());
 		knives = register(new Knives());
 		register(new SpotifyHud());
 		register(new Lyrics());
