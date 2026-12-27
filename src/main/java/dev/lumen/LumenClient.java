@@ -32,6 +32,7 @@ public final class LumenClient implements ClientModInitializer {
 		dev.lumen.render.KnifeRenderer.register();
 		ModuleManager.init();
 		dev.lumen.module.impl.ChinaHat.register();
+		dev.lumen.render.WorldFx.register();
 		dev.lumen.module.impl.HitEffects.register();
 		dev.lumen.module.impl.MapPreview.register();
 		dev.lumen.module.impl.Combo.register();

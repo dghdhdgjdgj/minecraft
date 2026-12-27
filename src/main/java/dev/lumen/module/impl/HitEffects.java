@@ -3,6 +3,7 @@ package dev.lumen.module.impl;
 import dev.lumen.module.Category;
 import dev.lumen.module.Module;
 import dev.lumen.module.ModuleManager;
+import dev.lumen.render.WorldFx;
 import dev.lumen.setting.BoolSetting;
 import dev.lumen.setting.ModeSetting;
 import dev.lumen.setting.NumberSetting;
@@ -10,7 +11,6 @@ import java.util.Random;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -42,16 +42,22 @@ public final class HitEffects extends Module {
 	}
 
 	private void onHit(Minecraft mc, Entity entity) {
-		var particle = switch (hit.get()) {
-			case "Sharpness" -> ParticleTypes.ENCHANTED_HIT;
-			case "Hearts" -> ParticleTypes.HEART;
-			case "Notes" -> ParticleTypes.NOTE;
-			case "Flames" -> ParticleTypes.FLAME;
-			default -> ParticleTypes.CRIT;
-		};
 		for (int i = 0; i < (int) amount.get(); i++) {
-			mc.level.addParticle(particle, entity.getX() + spread(0.5), entity.getY() + entity.getBbHeight() * random.nextDouble(),
-					entity.getZ() + spread(0.5), spread(0.6), spread(0.6), spread(0.6));
+			int rgb = switch (hit.get()) {
+				case "Sharpness" -> 0x55F0FF;
+				case "Hearts" -> 0xFF3B5C;
+				case "Notes" -> java.awt.Color.HSBtoRGB(random.nextFloat(), 0.8f, 1f);
+				case "Flames" -> random.nextBoolean() ? 0xFF8A1E : 0xFFD23A;
+				default -> 0xFFE08A;
+			};
+			WorldFx.Shape shape = switch (hit.get()) {
+				case "Hearts" -> WorldFx.Shape.HEART;
+				case "Flames" -> WorldFx.Shape.SQUARE;
+				case "Notes" -> WorldFx.Shape.DIAMOND;
+				default -> WorldFx.Shape.STAR;
+			};
+			WorldFx.dot(entity.getX() + spread(0.5), entity.getY() + entity.getBbHeight() * random.nextDouble(),
+					entity.getZ() + spread(0.5), spread(5), spread(4) + 1, spread(5), 9, 0.8f, 0.07f, rgb, shape);
 		}
 		if (sound.value) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, 1.4f, 0.6f));
 		if (entity instanceof LivingEntity living) {
@@ -68,15 +74,16 @@ public final class HitEffects extends Module {
 		}
 		if (!target.isDeadOrDying()) return;
 		if (!kill.get().equals("None")) {
-			var particle = switch (kill.get()) {
-				case "Explosion" -> ParticleTypes.EXPLOSION;
-				case "Fireworks" -> ParticleTypes.FIREWORK;
-				default -> ParticleTypes.TOTEM_OF_UNDYING;
-			};
-			int count = kill.get().equals("Explosion") ? 4 : 60;
-			for (int i = 0; i < count; i++) {
-				mc.level.addParticle(particle, target.getX() + spread(0.6), target.getY() + 1 + spread(0.8),
-						target.getZ() + spread(0.6), spread(0.7), spread(0.7), spread(0.7));
+			boolean smoke = kill.get().equals("Explosion");
+			float hue = random.nextFloat();
+			for (int i = 0; i < (smoke ? 50 : 110); i++) {
+				int rgb = switch (kill.get()) {
+					case "Explosion" -> random.nextBoolean() ? 0xBFBFBF : 0xFF9A3D;
+					case "Fireworks" -> java.awt.Color.HSBtoRGB(hue + random.nextFloat() * 0.15f, 0.8f, 1f);
+					default -> random.nextBoolean() ? 0x9BE84A : 0xFFE24A;
+				};
+				WorldFx.dot(target.getX(), target.getY() + 1, target.getZ(), spread(8), spread(8) + 2, spread(8),
+						smoke ? 1 : 7, 1.2f, smoke ? 0.18f : 0.08f, rgb, smoke ? WorldFx.Shape.SQUARE : WorldFx.Shape.DIAMOND);
 			}
 		}
 		target = null;

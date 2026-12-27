@@ -52,6 +52,8 @@ public final class ModuleManager {
 		chinaHat = register(new ChinaHat());
 		register(new AmbientParticles());
 		register(new JumpLand());
+		register(new Trail());
+		register(new Aura());
 		stretched = register(new StretchedRes());
 		register(new HudEditor());
 		register(new Keystrokes());
@@ -64,6 +66,7 @@ public final class ModuleManager {
 		register(new Clock());
 		register(new ServerInfo());
 		register(new LowHealth());
+		register(new Saturation());
 		register(new Compass());
 		combo = register(new Combo());
 		register(new HideElement("hide_scoreboard", "Hide Scoreboard", "Removes the sidebar scoreboard",
