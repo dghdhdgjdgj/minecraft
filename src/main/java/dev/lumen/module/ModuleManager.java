@@ -1,6 +1,7 @@
 package dev.lumen.module;
 
 import dev.lumen.module.impl.*;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,8 @@ public final class ModuleManager {
 	public static Crosshair crosshair;
 	public static ChinaHat chinaHat;
 	public static HitEffects hitEffects;
+	public static MapPreview mapPreview;
+	public static Combo combo;
 
 	public static void init() {
 		customSky = register(new CustomSky());
@@ -57,6 +60,12 @@ public final class ModuleManager {
 		register(new Clock());
 		register(new ServerInfo());
 		register(new LowHealth());
+		register(new Compass());
+		combo = register(new Combo());
+		register(new HideElement("hide_scoreboard", "Hide Scoreboard", "Removes the sidebar scoreboard",
+				VanillaHudElements.SCOREBOARD)).register();
+		register(new HideElement("hide_bossbar", "Hide Boss Bars", "Removes the bars at the top",
+				VanillaHudElements.BOSS_BAR)).register();
 		waypoints = register(new Waypoints());
 		register(new PvpTier());
 		lowShield = register(new LowShield());
@@ -69,6 +78,7 @@ public final class ModuleManager {
 		voiceChat = register(new VoiceChat());
 		freelook = register(new Freelook());
 		register(new AutoSprint());
+		mapPreview = register(new MapPreview());
 		zoom = register(new Zoom());
 		register(new SnapLook());
 		menu = register(new MenuSettings());

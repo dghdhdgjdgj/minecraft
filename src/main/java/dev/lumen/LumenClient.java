@@ -33,6 +33,8 @@ public final class LumenClient implements ClientModInitializer {
 		ModuleManager.init();
 		dev.lumen.module.impl.ChinaHat.register();
 		dev.lumen.module.impl.HitEffects.register();
+		dev.lumen.module.impl.MapPreview.register();
+		dev.lumen.module.impl.Combo.register();
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> graphics -> {
 			if (ModuleManager.crosshair.isActive()) ModuleManager.crosshair.draw(graphics);
 			else original.extractRenderState(graphics);
