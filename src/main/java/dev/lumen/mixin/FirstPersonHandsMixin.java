@@ -21,6 +21,7 @@ abstract class FirstPersonHandsMixin {
 			pose.translate(0f, (float) -ModuleManager.lowShield.drop.get(), 0f);
 		}
 		if (ModuleManager.knives.replacement(stack) != null) ModuleManager.knives.place(pose);
+		if (ModuleManager.heldItems.isActive()) ModuleManager.heldItems.place(pose, stack);
 	}
 
 	@Inject(method = "submitArmWithItem", at = @At("RETURN"))

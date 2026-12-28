@@ -32,6 +32,8 @@ public final class ModuleManager {
 	public static HitEffects hitEffects;
 	public static MapPreview mapPreview;
 	public static Combo combo;
+	public static HeldItems heldItems;
+	public static HitMarker hitMarker;
 
 	public static void init() {
 		customSky = register(new CustomSky());
@@ -66,6 +68,8 @@ public final class ModuleManager {
 		register(new Clock());
 		register(new ServerInfo());
 		register(new LowHealth());
+		register(new SpeedDisplay());
+		register(new SessionTime());
 		register(new Saturation());
 		register(new Compass());
 		combo = register(new Combo());
@@ -79,6 +83,8 @@ public final class ModuleManager {
 		swingSpeed = register(new SwingSpeed());
 		hitEffects = register(new HitEffects());
 		knives = register(new Knives());
+		heldItems = register(new HeldItems());
+		hitMarker = register(new HitMarker());
 		register(new SpotifyHud());
 		register(new Lyrics());
 		streamer = register(new StreamerMode());
@@ -86,6 +92,7 @@ public final class ModuleManager {
 		freelook = register(new Freelook());
 		register(new AutoSprint());
 		mapPreview = register(new MapPreview());
+		register(new DeathWaypoint());
 		zoom = register(new Zoom());
 		register(new SnapLook());
 		menu = register(new MenuSettings());
